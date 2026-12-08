@@ -1,0 +1,36 @@
+name: Сборка CatNesting для Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Зависимости
+        run: pip install numpy scipy Pillow PySide6 pytest pyinstaller
+      - name: Тесты
+        run: python -m pytest -q tests
+      - name: Образцы
+        run: python tools/make_samples.py
+      - name: Сборка exe
+        run: pyinstaller --noconfirm --windowed --name CatNesting main.py
+      - name: Добавить образцы
+        run: Copy-Item -Recurse samples dist\CatNesting\samples
+      - name: Установщик
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatNesting-Windows
+          path: |
+            Output/CatNesting-Setup.exe
+            dist/CatNesting
